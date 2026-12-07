@@ -1,24 +1,41 @@
-# aitest
-công cụ check videos ai
-Ứng dụng dừng do Windows console chưa bật UTF-8 trong các dòng thông báo tiếng Việt. Mình sẽ khởi động bằng UTF-8 để xác nhận app thực sự chạy được.
+# Deepfake Video Detector
 
-Ran terminal command: Set-Location 'C:\Users\ngohu\Downloads\DOAN_TTNT\DOAN_TTNT\DOAN_TTNT'; $env:PYTHONUTF8='1'; $env:PYTHONIOENCODING='utf-8'; & 'C:\Users\ngohu\Downloads\DOAN_TTNT\DOAN_TTNT\venv\Scripts\python.exe' app.py
+Ứng dụng Flask phân tích video và dự đoán khả năng video là AI/deepfake.
 
-Ran terminal command: Start-Sleep -Seconds 8; try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:5000/' -UseBasicParsing -TimeoutSec 15; Write-Output "HTTP $($r.StatusCode)" } catch { Write-Output $_.Exception.Message; exit 1 }
+## Cài đặt
 
-Ứng dụng đang chạy tại:
-
-**http://127.0.0.1:5000**
-
-Cách chạy lần sau trên PowerShell:
+Tạo môi trường Python và cài các thư viện:
 
 ```powershell
-cd "C:\Users\ngohu\Downloads\DOAN_TTNT\DOAN_TTNT\DOAN_TTNT"
-$env:PYTHONUTF8="1"
-$env:PYTHONIOENCODING="utf-8"
-& "C:\Users\ngohu\Downloads\DOAN_TTNT\DOAN_TTNT\venv\Scripts\python.exe" app.py
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-Sau đó mở: http://127.0.0.1:5000
+## Mô hình và dữ liệu
 
-Lưu ý: môi trường `venv` nằm trong thư mục dự án con hiện đang trỏ đến máy cũ nên không sử dụng được; đã dùng môi trường `venv` ở thư mục cha. Tệp khởi động là `app.py`.
+File trọng số mô hình không được lưu trong Git. Để chạy phân tích đầy đủ, đặt
+`deepfake_detector_model.h5` vào thư mục `model/`.
+
+Nếu cần tự huấn luyện, đặt video vào `raw_video/FAKE/` và `raw_video/REAL/`,
+sau đó chạy:
+
+```powershell
+python extract_frames.py
+python train_model.py
+```
+
+Các video, dữ liệu huấn luyện, file tải lên, môi trường ảo và trọng số mô hình
+được loại khỏi Git bằng `.gitignore`.
+
+## Chạy ứng dụng
+
+Trên Windows PowerShell:
+
+```powershell
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
+python app.py
+```
+
+Mở <http://127.0.0.1:5000> trong trình duyệt.

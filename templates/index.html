@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Nhận biết Video AI</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { 
+            background-color: #e9ecef; /* Màu nền xám nhạt */
+        }
+        .container { 
+            max-width: 800px; 
+            margin-top: 50px; 
+        }
+        .card-result { 
+            margin-top: 30px; 
+            display: none; 
+            border: 1px solid #dee2e6;
+        }
+        /* CSS cho hiệu ứng loading spinner */
+        .loader { 
+            border: 4px solid #f3f3f3; 
+            border-top: 4px solid #0d6efd; /* Màu xanh primary của Bootstrap */
+            border-radius: 50%; 
+            width: 30px; 
+            height: 30px; 
+            animation: spin 1s linear infinite; 
+            display: none; 
+            margin-right: 10px;
+        }
+        @keyframes spin { 
+            0% { transform: rotate(0deg); } 
+            100% { transform: rotate(360deg); } 
+        }
+        /* Đổi màu chữ kết quả */
+        .result-fake { 
+            color:#dc3545; /* Đỏ */
+            font-weight: bold; 
+            font-size: 1.25rem;
+        }
+        .result-real { 
+            color: #198754; /* Xanh lá */
+            font-weight: bold; 
+            font-size: 1.25rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center mb-5 text-primary">Công cụ Phát hiện Video AI (Deepfake)</h1>
+        
+        <div class="card p-4 shadow-sm">
+            <h4 class="card-title mb-3">1. Tải lên và Phân tích</h4>
+            <form id="uploadForm">
+                <div class="mb-3">
+                    <label for="videoFile" class="form-label">Chọn Tệp Video (.mp4, .avi, v.v.)</label>
+                    <input class="form-control" type="file" id="videoFile" name="video_file" accept="video/*" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 d-flex align-items-center justify-content-center" id="analyzeBtn">
+                    <div class="loader" id="loadingSpinner"></div>
+                    Phân tích Video
+                </button>
+            </form>
+        </div>
+
+        <div class="card p-4 shadow-sm card-result" id="resultCard">
+            <h4 class="card-title mb-3">2. Kết Quả Nhận Diện</h4>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item">
+                    <strong>Tệp đã phân tích:</strong> 
+                    <span id="filenameDisplay" class="float-end text-muted">Đang chờ...</span>
+                </li>
+                <li class="list-group-item">
+                    <strong>Xác suất AI/Giả:</strong> 
+                    <span id="probabilityDisplay" class="float-end">0.00%</span>
+                </li>
+                <li class="list-group-item">
+                    <strong>KẾT LUẬN CUỐI CÙNG:</strong> 
+                    <span id="resultDisplay" class="float-end"></span>
+                </li>
+            </ul>
+            <div id="messageDisplay" class="alert mt-3" role="alert"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const form = e.target;
+            const formData = new FormData(form);
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const resultCard = document.getElementById('resultCard');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const videoFile = document.getElementById('videoFile');
+
+            if (!videoFile.files.length) {
+                alert("Vui lòng chọn một tệp video.");
+                return;
+            }
+
+            // Ẩn kết quả cũ, hiển thị trạng thái loading
+            resultCard.style.display = 'none';
+            loadingSpinner.style.display = 'block';
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = "Đang Phân tích...";
+
+            fetch('/analyze', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Tắt loading và bật nút
+                loadingSpinner.style.display = 'none';
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = "Phân tích Video";
+                resultCard.style.display = 'block';
+
+                const resultDisplay = document.getElementById('resultDisplay');
+                const messageDisplay = document.getElementById('messageDisplay');
+
+                // Xóa các lớp định dạng cũ
+                resultDisplay.classList.remove('result-fake', 'result-real');
+                messageDisplay.classList.remove('alert-danger', 'alert-success', 'alert-warning');
+                
+                if (data.success) {
+                    // Hiển thị dữ liệu
+                    document.getElementById('filenameDisplay').textContent = data.filename;
+                    document.getElementById('probabilityDisplay').textContent = data.probability + '%';
+                    resultDisplay.textContent = data.result;
+                    messageDisplay.textContent = data.message;
+                    
+                    // Định dạng màu sắc dựa trên kết quả
+                    if (data.result.includes('GIẢ')) {
+                        resultDisplay.classList.add('result-fake');
+                        messageDisplay.classList.add('alert-danger');
+                    } else if (data.result.includes('THẬT')) {
+                        resultDisplay.classList.add('result-real');
+                        messageDisplay.classList.add('alert-success');
+                    } else {
+                        resultDisplay.classList.add('text-warning'); // KHÔNG CHẮC CHẮN
+                        messageDisplay.classList.add('alert-warning');
+                    }
+                } else {
+                    // Xử lý lỗi từ server
+                    resultCard.style.display = 'none';
+                    alert('Lỗi phân tích: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Lỗi kết nối:', error);
+                loadingSpinner.style.display = 'none';
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = "Phân tích Video";
+                alert('Đã xảy ra lỗi kết nối mạng hoặc server. Vui lòng thử lại.');
+            });
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
