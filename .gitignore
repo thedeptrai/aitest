@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Virtual environments
+**/venv/
+**/.venv/
+**/env/
+
+# Local environment and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Local datasets, source videos, and uploaded files
+**/data/
+**/raw_video/
+**/uploads/
+**/instance/
+
+# Generated model weights
+*.h5
+*.keras
+**/model/final_model_h5
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
